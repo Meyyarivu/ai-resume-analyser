@@ -1,10 +1,17 @@
 "use client";
 
 import { useState } from "react";
-import { Download, RotateCcw } from "lucide-react";
+import Alert from "@mui/material/Alert";
+import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
+import Chip from "@mui/material/Chip";
+import Stack from "@mui/material/Stack";
+import Typography from "@mui/material/Typography";
+import { motion } from "framer-motion";
+import { Briefcase, Calendar, Cpu, Download, FileText, RotateCcw } from "lucide-react";
 import { AnalysisResult } from "@/types/analyzer";
-import { BlurFade } from "@/components/magicui/blur-fade";
-import { ScoreOverview } from "./score-overview";
+import { Magnetic } from "@/components/ui/motion";
+import { ExperienceAnalysis, ScoreOverview } from "./score-overview";
 import { KeywordGapAnalysis } from "./keyword-gap-analysis";
 import { ActionableSuggestions } from "./actionable-suggestions";
 import { SummaryOptimizer } from "./summary-optimizer";
@@ -20,116 +27,65 @@ interface AnalysisDashboardProps {
   fileName?: string;
 }
 
-export function AnalysisDashboard({
-  data,
-  onReset,
-  modelUsed,
-  isDemo,
-  fileName,
-}: AnalysisDashboardProps) {
+export function AnalysisDashboard({ data, onReset, modelUsed, isDemo, fileName }: AnalysisDashboardProps) {
   const [showExportModal, setShowExportModal] = useState(false);
 
   return (
-    <div className="mx-auto max-w-[1200px] py-8 sm:py-10">
-      {/* Top Action Bar */}
-      <div className="flex flex-col gap-4 border-b border-neutral-200 pb-6 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-2xl font-semibold tracking-[-.04em] text-neutral-950">
-              {data.candidateName ? `${data.candidateName}’s analysis` : "Analysis results"}
-            </h1>
-            {isDemo && (
-              <span className="rounded-full bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-800">
-                Sample analysis
-              </span>
-            )}
-          </div>
-          <p className="mt-2 flex flex-wrap gap-x-2 gap-y-1 text-sm text-neutral-600">
-            {fileName && <span className="max-w-full truncate">Resume: <strong className="font-medium text-neutral-800">{fileName}</strong></span>}
-            {fileName && <span aria-hidden="true">·</span>}
-            <span>Role: <strong className="font-medium text-neutral-800">{data.targetRole || "Specified position"}</strong></span>
-            <span aria-hidden="true">·</span>
-            <span>Analyzed {new Date(data.analyzedAt).toLocaleDateString("en-US", { timeZone: "UTC" })}</span>
-          </p>
-        </div>
+    <Box>
+      {/* Header */}
+      <Stack direction={{ xs: "column", md: "row" }} spacing={2.5} sx={{ justifyContent: "space-between", alignItems: { md: "flex-end" }, mb: { xs: 3, md: 4 } }}>
+        <Box sx={{ minWidth: 0 }}>
+          <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}>
+            <Stack direction="row" spacing={1.25} sx={{ alignItems: "center", flexWrap: "wrap", rowGap: 1 }}>
+              <Typography variant="h3" component="h2" sx={{ fontSize: { xs: "1.75rem", md: "2.25rem" } }}>
+                {data.candidateName ? `${data.candidateName}’s analysis` : "Analysis results"}
+              </Typography>
+              {isDemo && <Chip size="small" color="warning" variant="outlined" label="Sample analysis" />}
+            </Stack>
+          </motion.div>
+          <Stack direction="row" sx={{ mt: 1.5, flexWrap: "wrap", gap: 1 }}>
+            {fileName && <Chip size="small" variant="outlined" icon={<FileText size={13} />} label={fileName} sx={{ maxWidth: { xs: "100%", sm: 320 } }} />}
+            <Chip size="small" variant="outlined" icon={<Briefcase size={13} />} label={data.targetRole || "Specified position"} sx={{ maxWidth: { xs: "100%", sm: 320 } }} />
+            <Chip size="small" variant="outlined" icon={<Calendar size={13} />} label={new Date(data.analyzedAt).toLocaleDateString("en-US", { timeZone: "UTC" })} />
+          </Stack>
+        </Box>
+        <Stack direction={{ xs: "column", sm: "row" }} spacing={1.25} className="no-print">
+          <Button variant="outlined" onClick={onReset} startIcon={<RotateCcw size={15} aria-hidden="true" />}>
+            Analyze another resume
+          </Button>
+          <Magnetic strength={0.15}>
+            <Button id="export-report-trigger" variant="contained" onClick={() => setShowExportModal(true)} startIcon={<Download size={15} aria-hidden="true" />} sx={{ width: { xs: "100%", sm: "auto" } }}>
+              Export report
+            </Button>
+          </Magnetic>
+        </Stack>
+      </Stack>
 
-        <div className="flex flex-col gap-2 sm:flex-row">
-          <button
-            onClick={onReset}
-            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-neutral-200 bg-white px-4 text-sm font-medium text-neutral-800 shadow-sm transition hover:bg-neutral-50 active:scale-[.98]"
-          >
-            <RotateCcw className="h-3.5 w-3.5" />
-            <span>Analyze Another Resume</span>
-          </button>
+      <Stack spacing={3}>
+        <ScoreOverview data={data} />
+        <ExperienceAnalysis data={data} />
+        <KeywordGapAnalysis matchedKeywords={data.matchedKeywords} missingKeywords={data.missingKeywords} />
+        <SkillsBreakdown skills={data.skillsIdentified} matchedKeywords={data.matchedKeywords} />
+        <StrengthsWeaknesses strengths={data.strengths} weaknesses={data.weaknesses} />
+        <ActionableSuggestions suggestions={data.actionableSuggestions} />
+        <SummaryOptimizer summaryReview={data.professionalSummaryReview} />
 
-          <button
-            id="export-report-trigger"
-            onClick={() => setShowExportModal(true)}
-            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[var(--accent)] px-4 text-sm font-medium text-white shadow-sm transition hover:bg-[var(--accent-hover)] active:scale-[.98]"
-          >
-            <Download className="h-3.5 w-3.5" />
-            <span>Export Report</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Main Grid of Sections with Staggered Fade */}
-      <div className="mx-auto mt-7 max-w-[1100px] space-y-5">
-        {/* 1. Score Overview */}
-        <BlurFade delay={0} duration={0.28}>
-          <ScoreOverview data={data} />
-        </BlurFade>
-
-        {/* 2. Keyword Gap Analysis */}
-        <BlurFade delay={0.04} duration={0.28}>
-          <KeywordGapAnalysis
-            matchedKeywords={data.matchedKeywords}
-            missingKeywords={data.missingKeywords}
-          />
-        </BlurFade>
-
-        {/* 3. Actionable Improvements */}
-        <BlurFade delay={0.08} duration={0.28}>
-          <ActionableSuggestions suggestions={data.actionableSuggestions} />
-        </BlurFade>
-
-        {/* 4. Professional Summary Optimizer */}
-        <BlurFade delay={0.12} duration={0.28}>
-          <SummaryOptimizer summaryReview={data.professionalSummaryReview} />
-        </BlurFade>
-
-        {/* 5. Strengths & Opportunities */}
-        <BlurFade delay={0.16} duration={0.28}>
-          <StrengthsWeaknesses
-            strengths={data.strengths}
-            weaknesses={data.weaknesses}
-          />
-        </BlurFade>
-
-        {/* 6. Skills Matrix */}
-        <BlurFade delay={0.2} duration={0.28}>
-          <SkillsBreakdown skills={data.skillsIdentified} />
-        </BlurFade>
-
-        {/* Footer Disclaimer */}
-        <div className="rounded-xl border border-neutral-200 bg-white px-4 py-3 text-center text-xs leading-relaxed text-neutral-600">
-          <p>
-            <strong>Disclaimer:</strong> The ATS compatibility score and recommendations are algorithmic estimates designed for career coaching and self-optimization. Corporate applicant tracking systems (e.g. Workday, Greenhouse, Taleo) employ varied filtering rules. This platform does not guarantee interview offers or hiring decisions.
-          </p>
+        <Alert severity="info" variant="outlined" sx={{ borderRadius: 4, bgcolor: "background.paper" }} icon={false}>
+          <Typography variant="body2" color="text.secondary">
+            <strong>Disclaimer:</strong> The ATS compatibility score and recommendations are algorithmic estimates designed for career coaching and
+            self-optimization. Corporate applicant tracking systems (e.g. Workday, Greenhouse, Taleo) employ varied filtering rules. This platform does not
+            guarantee interview offers or hiring decisions.
+          </Typography>
           {modelUsed && (
-            <p className="mt-1 text-xs text-neutral-500">
-              Inference engine: {modelUsed}
-            </p>
+            <Stack direction="row" spacing={0.75} sx={{ alignItems: "center", mt: 1, color: "text.secondary" }}>
+              <Cpu size={13} aria-hidden="true" />
+              <Typography variant="caption">Inference engine: {modelUsed}</Typography>
+            </Stack>
           )}
-        </div>
-      </div>
+        </Alert>
+      </Stack>
 
-      {/* Export Modal */}
-      <ExportModal
-        data={data}
-        isOpen={showExportModal}
-        onClose={() => setShowExportModal(false)}
-      />
-    </div>
+      <ExportModal data={data} isOpen={showExportModal} onClose={() => setShowExportModal(false)} />
+    </Box>
   );
 }

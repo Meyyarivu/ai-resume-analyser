@@ -5,7 +5,7 @@
 **Live application:**
 https://ai-resume-analyser-qx8sl5h74-ai-project9.vercel.app/\
 **Design direction:** Apple Minimal Pro\
-**Theme:** Light only\
+**Theme:** Light and dark (system default, user toggle)\
 **Motion:** Restrained liquid-glass-inspired transitions\
 **Scope:** Entire application\
 **Status:** Source of truth for the UI redesign
@@ -96,6 +96,22 @@ and component styles should reference these values where practical.
 Do not use color alone to communicate success, warning, error, or score
 quality. Pair color with text and/or an icon. Avoid large purple-blue
 gradients; keep the overall appearance neutral and editorial.
+
+### 2.1b Color palette --- dark theme
+
+Implemented in `src/theme/theme.ts` (MUI CSS-variable color schemes,
+class-based selector, persisted user choice, system default).
+
+  Token                      Value
+  -------------------------- -----------------------
+  background                 `#09090B`
+  surface (paper)            `#111114`
+  surface-secondary          `#17171B`
+  foreground                 `#EDEDEF`
+  foreground-secondary       `#A1A1AA`
+  border                     `rgba(255,255,255,.08)`
+  accent                     `#4F8DFD`
+  success / warning / danger `#4ADE80` / `#FACC15` / `#F87171`
 
 ### 2.2 Glass tokens
 
