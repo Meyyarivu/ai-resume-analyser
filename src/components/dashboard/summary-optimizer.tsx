@@ -1,99 +1,80 @@
 "use client";
 
 import { useState } from "react";
-import { Sparkles, Copy, Check, CheckCircle2 } from "lucide-react";
+import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
+import Stack from "@mui/material/Stack";
+import Typography from "@mui/material/Typography";
+import { motion } from "framer-motion";
+import { Check, CheckCircle2, Copy, PenLine } from "lucide-react";
 import { ProfessionalSummaryReview } from "@/types/analyzer";
+import { InsightCard } from "./insight-card";
 
-interface SummaryOptimizerProps {
-  summaryReview: ProfessionalSummaryReview;
-}
-
-export function SummaryOptimizer({ summaryReview }: SummaryOptimizerProps) {
+export function SummaryOptimizer({ summaryReview }: { summaryReview: ProfessionalSummaryReview }) {
   const [copied, setCopied] = useState(false);
 
   const handleCopy = () => {
-    navigator.clipboard.writeText(summaryReview.improvedVersion);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1800);
+    void navigator.clipboard.writeText(summaryReview.improvedVersion).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    });
   };
 
   return (
-    <section className="surface-card p-5 sm:p-6">
-      <div className="flex items-center justify-between border-b border-neutral-100 pb-4 dark:border-neutral-800">
-        <div className="flex items-center gap-2">
-          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-purple-50 text-purple-600 dark:bg-purple-950/60 dark:text-purple-400">
-            <Sparkles className="h-4 w-4" />
-          </div>
-          <div>
-            <h3 className="text-base font-bold text-neutral-900 dark:text-white">
-              Professional summary suggestion
-            </h3>
-            <p className="text-xs text-neutral-500 dark:text-neutral-400">
-              A role-specific draft based on the information in your resume.
-            </p>
-          </div>
-        </div>
-
-        <button
-          type="button"
-          onClick={handleCopy}
-          className="flex min-h-10 items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-3 text-xs font-semibold text-neutral-800 shadow-sm transition hover:bg-neutral-50"
+    <InsightCard
+      id="summary"
+      icon={PenLine}
+      tone="secondary"
+      title="Professional summary suggestion"
+      description="A role-specific draft based on the information in your resume."
+      action={
+        <Button variant="outlined" size="small" onClick={handleCopy} startIcon={copied ? <Check size={15} /> : <Copy size={15} />} aria-live="polite">
+          {copied ? "Copied" : "Copy summary"}
+        </Button>
+      }
+    >
+      <Box sx={{ display: "grid", gap: 2.5, gridTemplateColumns: { xs: "1fr", md: "0.85fr 1.15fr" } }}>
+        <Box sx={{ p: 2.5, borderRadius: 4, bgcolor: "background.subtle" }}>
+          <Typography variant="subtitle2" component="h4">
+            Current summary assessment
+          </Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ mt: 1, lineHeight: 1.7 }}>
+            {summaryReview.currentAssessment}
+          </Typography>
+        </Box>
+        <Box
+          sx={(t) => ({
+            position: "relative",
+            p: 2.5,
+            borderRadius: 4,
+            border: 1,
+            borderColor: "secondary.main",
+            background: `linear-gradient(160deg, ${(t.vars ?? t).palette.action.selected}, transparent 70%)`,
+          })}
         >
-          {copied ? (
-            <>
-              <Check className="h-3.5 w-3.5 text-emerald-500" />
-              <span>Copied!</span>
-            </>
-          ) : (
-            <>
-              <Copy className="h-3.5 w-3.5" />
-              <span>Copy Optimized Summary</span>
-            </>
-          )}
-        </button>
-      </div>
-
-      <div className="mt-5 space-y-4">
-        {/* Assessment Critique */}
-        <div className="rounded-xl border border-neutral-200/70 bg-neutral-50/60 p-4 text-xs text-neutral-700 dark:border-neutral-800 dark:bg-neutral-950/50 dark:text-neutral-300">
-          <span className="font-bold text-neutral-900 dark:text-white">
-            Current Summary Assessment:{" "}
-          </span>
-          {summaryReview.currentAssessment}
-        </div>
-
-        {/* Polished Rewrite Block */}
-        <div className="relative rounded-xl border border-purple-500/30 bg-purple-50/20 p-4.5 dark:border-purple-500/20 dark:bg-purple-950/20">
-          <div className="flex items-center justify-between pb-2">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-purple-700 dark:text-purple-300">
-              Suggested rewrite
-            </span>
-          </div>
-          <p className="font-serif text-sm italic leading-relaxed text-neutral-800 dark:text-neutral-200">
-            &ldquo;{summaryReview.improvedVersion}&rdquo;
-          </p>
-        </div>
-
-        {/* Changes Made Checklist */}
-        {summaryReview.keyChangesMade.length > 0 && (
-          <div className="pt-2">
-            <h4 className="text-xs font-semibold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
-              Strategic Adjustments Applied
-            </h4>
-            <div className="mt-2 space-y-1.5">
-              {summaryReview.keyChangesMade.map((change, idx) => (
-                <div
-                  key={idx}
-                  className="flex items-center gap-2 text-xs text-neutral-700 dark:text-neutral-300"
-                >
-                  <CheckCircle2 className="h-3.5 w-3.5 text-purple-600 dark:text-purple-400 shrink-0" />
-                  <span>{change}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-      </div>
-    </section>
+          <Typography variant="subtitle2" component="h4" color="secondary">
+            Suggested rewrite
+          </Typography>
+          <Typography sx={{ mt: 1, lineHeight: 1.75, fontSize: "0.98rem" }}>&ldquo;{summaryReview.improvedVersion}&rdquo;</Typography>
+        </Box>
+      </Box>
+      {summaryReview.keyChangesMade.length > 0 && (
+        <Box sx={{ mt: 3 }}>
+          <Typography variant="subtitle2" component="h4">
+            Key changes
+          </Typography>
+          <Stack component="ul" spacing={1} sx={{ listStyle: "none", p: 0, m: 0, mt: 1.25 }}>
+            {summaryReview.keyChangesMade.map((change, idx) => (
+              <motion.li key={idx} initial={{ opacity: 0, x: -6 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} transition={{ delay: idx * 0.05 }} style={{ display: "flex", gap: 10 }}>
+                <Box sx={{ color: "secondary.main", flexShrink: 0, mt: "2px" }}>
+                  <CheckCircle2 size={16} aria-hidden="true" />
+                </Box>
+                <Typography variant="body2">{change}</Typography>
+              </motion.li>
+            ))}
+          </Stack>
+        </Box>
+      )}
+    </InsightCard>
   );
 }

@@ -1,92 +1,94 @@
-import { Code2, HeartHandshake, Wrench } from "lucide-react";
+"use client";
+
+import { useState } from "react";
+import Box from "@mui/material/Box";
+import Chip from "@mui/material/Chip";
+import Stack from "@mui/material/Stack";
+import Tab from "@mui/material/Tab";
+import Tabs from "@mui/material/Tabs";
+import Typography from "@mui/material/Typography";
+import { BarChart } from "@mui/x-charts/BarChart";
+import { motion } from "framer-motion";
+import { BarChart3, Check } from "lucide-react";
 import { SkillsIdentified } from "@/types/analyzer";
+import { InsightCard } from "./insight-card";
 
-interface SkillsBreakdownProps {
-  skills: SkillsIdentified;
-}
+const CATEGORIES = [
+  { key: "technical", label: "Technical", color: "#3B82F6" },
+  { key: "toolsAndFrameworks", label: "Tools & frameworks", color: "#8B5CF6" },
+  { key: "soft", label: "Soft skills", color: "#14B8A6" },
+] as const;
 
-export function SkillsBreakdown({ skills }: SkillsBreakdownProps) {
+type CategoryKey = (typeof CATEGORIES)[number]["key"];
+
+export function SkillsBreakdown({ skills, matchedKeywords }: { skills: SkillsIdentified; matchedKeywords: string[] }) {
+  const [active, setActive] = useState<CategoryKey>("technical");
+  const matched = new Set(matchedKeywords.map((k) => k.toLowerCase()));
+  const isMatched = (skill: string) => matched.has(skill.toLowerCase());
+  const counts = CATEGORIES.map((c) => skills[c.key].length);
+  const total = counts.reduce((a, b) => a + b, 0);
+  const list = skills[active];
+
   return (
-    <section className="surface-card p-5 sm:p-6">
-      <div className="border-b border-neutral-100 pb-3 dark:border-neutral-800">
-        <h3 className="text-base font-bold text-neutral-900 dark:text-white">
-          Extracted Competencies & Skill Matrix
-        </h3>
-        <p className="text-xs text-neutral-500 dark:text-neutral-400">
-          Identified skills parsed directly from your curriculum vitae and categorized by domain.
-        </p>
-      </div>
-
-      <div className="mt-5 grid grid-cols-1 gap-6 md:grid-cols-3">
-        {/* Technical Hard Skills */}
-        <div>
-          <div className="flex items-center gap-2">
-            <div className="flex h-6 w-6 items-center justify-center rounded-md bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-400">
-              <Code2 className="h-3.5 w-3.5" />
-            </div>
-            <h4 className="text-xs font-bold uppercase tracking-wider text-neutral-700 dark:text-neutral-300">
-              Technical & Core ({skills.technical.length})
-            </h4>
-          </div>
-          <div className="mt-3 flex flex-wrap gap-1.5">
-            {skills.technical.length === 0 && <span className="text-sm text-neutral-500">No skills returned.</span>}
-            {skills.technical.map((skill) => (
-              <span
-                key={skill}
-                className="rounded-md border border-neutral-200 bg-neutral-50/80 px-2 py-0.5 text-xs text-neutral-800 dark:border-neutral-800 dark:bg-neutral-950/50 dark:text-neutral-200"
-              >
-                {skill}
-              </span>
+    <InsightCard id="skills" icon={BarChart3} tone="secondary" title="Skills analysis" description="Skills extracted from your resume, grouped by category." delay={0.04}>
+      <Box sx={{ display: "grid", gap: 3, gridTemplateColumns: { xs: "1fr", md: "280px 1fr" }, alignItems: "start" }}>
+        <Box>
+          <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>
+            {total} skills identified
+          </Typography>
+          <Box role="img" aria-label={CATEGORIES.map((c, i) => `${c.label}: ${counts[i]}`).join(", ")}>
+            <BarChart
+              height={220}
+              layout="horizontal"
+              yAxis={[{ scaleType: "band", data: CATEGORIES.map((c) => c.label), width: 110, colorMap: { type: "ordinal", values: CATEGORIES.map((c) => c.label), colors: CATEGORIES.map((c) => c.color) } }]}
+              xAxis={[{ tickMinStep: 1 }]}
+              series={[{ data: counts, label: "Skills" }]}
+              borderRadius={8}
+              hideLegend
+              margin={{ left: 0, right: 16, top: 10, bottom: 0 }}
+              onItemClick={(_, item) => {
+                const cat = CATEGORIES[item.dataIndex];
+                if (cat) setActive(cat.key);
+              }}
+            />
+          </Box>
+        </Box>
+        <Box>
+          <Tabs value={active} onChange={(_, v: CategoryKey) => setActive(v)} variant="scrollable" allowScrollButtonsMobile aria-label="Skill categories" sx={{ borderBottom: 1, borderColor: "divider", mb: 2 }}>
+            {CATEGORIES.map((c, i) => (
+              <Tab key={c.key} value={c.key} label={`${c.label} (${counts[i]})`} id={`skills-tab-${c.key}`} aria-controls="skills-panel" />
             ))}
-          </div>
-        </div>
-
-        {/* Tools and Frameworks */}
-        <div>
-          <div className="flex items-center gap-2">
-            <div className="flex h-6 w-6 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600 dark:bg-indigo-950/60 dark:text-indigo-400">
-              <Wrench className="h-3.5 w-3.5" />
-            </div>
-            <h4 className="text-xs font-bold uppercase tracking-wider text-neutral-700 dark:text-neutral-300">
-              Tools, Cloud & DevOps ({skills.toolsAndFrameworks.length})
-            </h4>
-          </div>
-          <div className="mt-3 flex flex-wrap gap-1.5">
-            {skills.toolsAndFrameworks.length === 0 && <span className="text-sm text-neutral-500">No tools returned.</span>}
-            {skills.toolsAndFrameworks.map((tool) => (
-              <span
-                key={tool}
-                className="rounded-md border border-neutral-200 bg-neutral-50/80 px-2 py-0.5 text-xs text-neutral-800 dark:border-neutral-800 dark:bg-neutral-950/50 dark:text-neutral-200"
-              >
-                {tool}
-              </span>
-            ))}
-          </div>
-        </div>
-
-        {/* Soft Skills */}
-        <div>
-          <div className="flex items-center gap-2">
-            <div className="flex h-6 w-6 items-center justify-center rounded-lg bg-purple-50 text-purple-600 dark:bg-purple-950/60 dark:text-purple-400">
-              <HeartHandshake className="h-3.5 w-3.5" />
-            </div>
-            <h4 className="text-xs font-bold uppercase tracking-wider text-neutral-700 dark:text-neutral-300">
-              Soft Skills & Leadership ({skills.soft.length})
-            </h4>
-          </div>
-          <div className="mt-3 flex flex-wrap gap-1.5">
-            {skills.soft.length === 0 && <span className="text-sm text-neutral-500">No soft skills returned.</span>}
-            {skills.soft.map((softSkill) => (
-              <span
-                key={softSkill}
-                className="rounded-md border border-neutral-200 bg-neutral-50/80 px-2 py-0.5 text-xs text-neutral-800 dark:border-neutral-800 dark:bg-neutral-950/50 dark:text-neutral-200"
-              >
-                {softSkill}
-              </span>
-            ))}
-          </div>
-        </div>
-      </div>
-    </section>
+          </Tabs>
+          <Box id="skills-panel" role="tabpanel" aria-labelledby={`skills-tab-${active}`}>
+            {list.length === 0 ? (
+              <Typography variant="body2" color="text.secondary">
+                No skills were returned for this category.
+              </Typography>
+            ) : (
+              <motion.div key={active} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }}>
+                <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
+                  {list.map((skill, i) => (
+                    <Chip
+                      key={`${skill}-${i}`}
+                      label={skill}
+                      variant="outlined"
+                      icon={isMatched(skill) ? <Check size={13} /> : undefined}
+                      color={isMatched(skill) ? "success" : "default"}
+                      sx={{ maxWidth: "100%" }}
+                    />
+                  ))}
+                </Box>
+                {list.some(isMatched) && (
+                  <Stack direction="row" spacing={0.75} sx={{ mt: 2, alignItems: "center", color: "text.secondary" }}>
+                    <Check size={13} aria-hidden="true" />
+                    <Typography variant="caption">Marked skills also appear in the matched job-description keywords.</Typography>
+                  </Stack>
+                )}
+              </motion.div>
+            )}
+          </Box>
+        </Box>
+      </Box>
+    </InsightCard>
   );
 }

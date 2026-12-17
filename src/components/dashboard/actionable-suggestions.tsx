@@ -1,124 +1,138 @@
 "use client";
 
 import { useState } from "react";
-import { Lightbulb, Copy, Check } from "lucide-react";
+import Accordion from "@mui/material/Accordion";
+import AccordionDetails from "@mui/material/AccordionDetails";
+import AccordionSummary from "@mui/material/AccordionSummary";
+import Box from "@mui/material/Box";
+import Chip from "@mui/material/Chip";
+import IconButton from "@mui/material/IconButton";
+import Stack from "@mui/material/Stack";
+import ToggleButton from "@mui/material/ToggleButton";
+import ToggleButtonGroup from "@mui/material/ToggleButtonGroup";
+import Tooltip from "@mui/material/Tooltip";
+import Typography from "@mui/material/Typography";
+import { AnimatePresence, motion } from "framer-motion";
+import { ArrowDown, Check, ChevronDown, Copy, Lightbulb } from "lucide-react";
 import { ActionableSuggestion } from "@/types/analyzer";
+import { InsightCard } from "./insight-card";
 
-interface ActionableSuggestionsProps {
-  suggestions: ActionableSuggestion[];
-}
+const impactColor = { high: "error", medium: "warning", low: "info" } as const;
+const impactOrder = { high: 0, medium: 1, low: 2 } as const;
 
-export function ActionableSuggestions({
-  suggestions,
-}: ActionableSuggestionsProps) {
+export function ActionableSuggestions({ suggestions }: { suggestions: ActionableSuggestion[] }) {
   const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
+  const [expanded, setExpanded] = useState<number | false>(0);
+  const [filter, setFilter] = useState<"all" | "high" | "medium" | "low">("all");
 
   const handleCopy = (text: string, idx: number) => {
-    navigator.clipboard.writeText(text);
-    setCopiedIdx(idx);
-    setTimeout(() => setCopiedIdx(null), 1800);
+    void navigator.clipboard.writeText(text).then(() => {
+      setCopiedIdx(idx);
+      setTimeout(() => setCopiedIdx(null), 1800);
+    });
   };
 
-  const getImpactBadge = (impact: string) => {
-    switch (impact) {
-      case "high":
-        return "bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800";
-      case "medium":
-        return "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800";
-      default:
-        return "bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800";
-    }
-  };
+  // Highest-impact first; the original index is kept as a stable id.
+  const ordered = suggestions
+    .map((s, idx) => ({ ...s, idx }))
+    .sort((a, b) => impactOrder[a.impact] - impactOrder[b.impact])
+    .filter((s) => filter === "all" || s.impact === filter);
 
   return (
-    <section className="surface-card p-5 sm:p-6">
-      <div className="flex items-center justify-between border-b border-neutral-100 pb-4 dark:border-neutral-800">
-        <div className="flex items-center gap-2">
-          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-amber-50 text-amber-600 dark:bg-amber-950/60 dark:text-amber-400">
-            <Lightbulb className="h-4 w-4" />
-          </div>
-          <div>
-            <h3 className="text-base font-bold text-neutral-900 dark:text-white">
-              Actionable Improvement Suggestions
-            </h3>
-            <p className="text-xs text-neutral-500 dark:text-neutral-400">
-              Practical suggestions based on the resume and target role.
-            </p>
-          </div>
-        </div>
-
-        <span className="rounded-full bg-neutral-100 px-2.5 py-1 text-xs font-semibold text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300">
-          {suggestions.length} Actions
-        </span>
-      </div>
-
-      <div className="mt-5 space-y-4">
-        {suggestions.length === 0 && <p className="rounded-xl bg-[var(--surface-secondary)] p-4 text-sm text-neutral-600">No improvement suggestions were returned for this analysis.</p>}
-        {suggestions.map((item, idx) => (
-          <div
-            key={idx}
-            className="rounded-xl border border-neutral-200/90 bg-neutral-50/50 p-4 transition dark:border-neutral-800 dark:bg-neutral-950/40"
-          >
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
-                  {item.category}
-                </span>
-              </div>
-              <span
-                className={`rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${getImpactBadge(
-                  item.impact
-                )}`}
-              >
-                {item.impact} Impact
-              </span>
-            </div>
-
-            <p className="mt-2 text-xs leading-relaxed text-neutral-800 dark:text-neutral-200">
-              {item.suggestion}
-            </p>
-
-            {/* Before / After Rewrite Card */}
-            {item.exampleBeforeAfter && (
-              <div className="mt-3.5 space-y-2 rounded-lg border border-neutral-200 bg-white p-3 dark:border-neutral-800 dark:bg-neutral-900">
-                <div className="flex items-start gap-2 text-xs">
-                  <span className="shrink-0 rounded bg-rose-100 px-1.5 py-0.5 text-[10px] font-semibold text-rose-700 dark:bg-rose-950 dark:text-rose-400">
-                    Original
-                  </span>
-                  <p className="font-mono text-[11px] text-neutral-600 line-through decoration-rose-400 dark:text-neutral-400">
-                    {item.exampleBeforeAfter.before}
-                  </p>
-                </div>
-
-                <div className="flex items-start justify-between gap-2 pt-1 text-xs">
-                  <div className="flex items-start gap-2">
-                    <span className="shrink-0 rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400">
-                      Optimized
-                    </span>
-                    <p className="font-mono text-[11px] font-medium text-emerald-900 dark:text-emerald-300">
-                      {item.exampleBeforeAfter.after}
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      handleCopy(item.exampleBeforeAfter!.after, idx)
-                    }
-                    aria-label={copiedIdx === idx ? "Optimized bullet copied" : "Copy optimized bullet"}
-                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900"
-                  >
-                    {copiedIdx === idx ? (
-                      <Check className="h-3.5 w-3.5 text-emerald-500" />
-                    ) : (
-                      <Copy className="h-3.5 w-3.5" />
-                    )}
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
+    <InsightCard
+      id="suggestions"
+      icon={Lightbulb}
+      tone="warning"
+      title="Improvement suggestions"
+      description="Prioritized, practical changes based on your resume and the target role."
+      action={
+        <ToggleButtonGroup value={filter} exclusive size="small" onChange={(_, v) => v && setFilter(v)} aria-label="Filter suggestions by impact">
+          {(["all", "high", "medium", "low"] as const).map((lvl) => (
+            <ToggleButton key={lvl} value={lvl} sx={{ textTransform: "capitalize" }}>
+              {lvl}
+            </ToggleButton>
+          ))}
+        </ToggleButtonGroup>
+      }
+    >
+      {suggestions.length === 0 && (
+        <Typography variant="body2" color="text.secondary">
+          No improvement suggestions were returned for this analysis.
+        </Typography>
+      )}
+      {suggestions.length > 0 && ordered.length === 0 && (
+        <Typography variant="body2" color="text.secondary" sx={{ py: 2, textAlign: "center" }}>
+          No suggestions with this impact level.
+        </Typography>
+      )}
+      <AnimatePresence initial={false}>
+        {ordered.map((item, i) => (
+          <motion.div key={item.idx} layout initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.22, delay: Math.min(i * 0.03, 0.2) }}>
+            <Accordion expanded={expanded === item.idx} onChange={(_, open) => setExpanded(open ? item.idx : false)}>
+              <AccordionSummary expandIcon={<ChevronDown size={18} aria-hidden="true" />} aria-controls={`sugg-${item.idx}-content`} id={`sugg-${item.idx}-header`}>
+                <Box
+                  className="tabular-nums"
+                  sx={{ width: 28, height: 28, borderRadius: "9px", flexShrink: 0, display: "grid", placeItems: "center", fontSize: 12, fontWeight: 700, bgcolor: "background.subtle", border: 1, borderColor: "divider" }}
+                >
+                  {String(i + 1).padStart(2, "0")}
+                </Box>
+                <Box sx={{ minWidth: 0, flex: 1 }}>
+                  <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>
+                    {item.category}
+                  </Typography>
+                  <Typography variant="body2" sx={{ fontWeight: 600, display: "-webkit-box", WebkitLineClamp: expanded === item.idx ? "unset" : 1, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
+                    {item.suggestion}
+                  </Typography>
+                </Box>
+                <Chip size="small" variant="outlined" color={impactColor[item.impact]} label={`${item.impact} impact`} sx={{ textTransform: "capitalize", flexShrink: 0, display: { xs: "none", sm: "inline-flex" } }} />
+              </AccordionSummary>
+              <AccordionDetails id={`sugg-${item.idx}-content`}>
+                <Chip size="small" variant="outlined" color={impactColor[item.impact]} label={`${item.impact} impact`} sx={{ textTransform: "capitalize", mb: 1.5, display: { xs: "inline-flex", sm: "none" } }} />
+                {item.exampleBeforeAfter ? (
+                  <Stack spacing={1}>
+                    <Box sx={{ p: 2, borderRadius: 3, bgcolor: "background.subtle", border: 1, borderColor: "divider" }}>
+                      <Typography variant="caption" sx={{ fontWeight: 700, color: "error.main" }}>
+                        Original
+                      </Typography>
+                      <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, textDecoration: "line-through", textDecorationColor: "var(--ats-palette-error-light)" }}>
+                        {item.exampleBeforeAfter.before}
+                      </Typography>
+                    </Box>
+                    <Box sx={{ display: "flex", justifyContent: "center", color: "text.secondary" }} aria-hidden="true">
+                      <ArrowDown size={16} />
+                    </Box>
+                    <Box sx={{ p: 2, borderRadius: 3, border: 1, borderColor: "success.main", display: "flex", gap: 1.5, alignItems: "flex-start" }}>
+                      <Box sx={{ flex: 1 }}>
+                        <Typography variant="caption" sx={{ fontWeight: 700, color: "success.main" }}>
+                          Optimized
+                        </Typography>
+                        <Typography variant="body2" sx={{ mt: 0.5, fontWeight: 500 }}>
+                          {item.exampleBeforeAfter.after}
+                        </Typography>
+                      </Box>
+                      <Tooltip title={copiedIdx === item.idx ? "Copied" : "Copy optimized bullet"}>
+                        <IconButton size="small" onClick={() => handleCopy(item.exampleBeforeAfter!.after, item.idx)} aria-label={copiedIdx === item.idx ? "Optimized bullet copied" : "Copy optimized bullet"}>
+                          {copiedIdx === item.idx ? (
+                            <Box component="span" sx={{ display: "inline-flex", color: "success.main" }}>
+                              <Check size={16} />
+                            </Box>
+                          ) : (
+                            <Copy size={16} />
+                          )}
+                        </IconButton>
+                      </Tooltip>
+                    </Box>
+                  </Stack>
+                ) : (
+                  <Typography variant="body2" color="text.secondary">
+                    No before/after example was provided for this suggestion.
+                  </Typography>
+                )}
+              </AccordionDetails>
+            </Accordion>
+          </motion.div>
         ))}
-      </div>
-    </section>
+      </AnimatePresence>
+    </InsightCard>
   );
 }
